@@ -2,7 +2,7 @@
 
 Newest first. Each version is a tag on GitHub, with a Docker image and a release download.
 
-## 0.4.25 (unreleased)
+## 0.4.25 (2026-11-29)
 
 **Changed**
 - **Imported plays now count towards hours watched.** A play imported from Emby or Jellyfin comes with its length, and the hours charts on **Graphs** (over time and per month) left it out. They now count it, with the same limit of 12 hours for one play. The history Plex keeps has no lengths, so plays imported from Plex still add no hours; the note under the chart says how many those are. Plays you imported earlier are counted too, with nothing to run again.
