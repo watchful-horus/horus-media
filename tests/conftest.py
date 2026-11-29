@@ -58,6 +58,13 @@ def client(tmp_path, monkeypatch, transport):
 
 
 @pytest.fixture(autouse=True)
+def data_stays_in_a_temp_folder(tmp_path, monkeypatch):
+    """Without HORUS_DB_PATH the app opens ./data/horus.db, which on a developer's machine is
+    their real data. Every test gets its own folder; a test may still choose another path."""
+    monkeypatch.setenv("HORUS_DB_PATH", str(tmp_path / "horus.db"))
+
+
+@pytest.fixture(autouse=True)
 def login_off_by_default(monkeypatch):
     """Most tests exercise features, not the login. The auth tests switch it back on."""
     monkeypatch.setenv("HORUS_AUTH_DISABLED", "1")

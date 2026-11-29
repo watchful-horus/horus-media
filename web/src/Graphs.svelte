@@ -376,14 +376,14 @@
     !data || measure !== 'hours' ? null
       : 'From the start of each play to the last time it was seen, so a pause counts.' +
         (data.imported_plays
-          ? ` ${data.imported_plays.toLocaleString()} of the ${data.total_plays.toLocaleString()} plays were imported from the server's own history; those have no length and add no hours.`
+          ? ` ${data.imported_plays.toLocaleString()} of the ${data.total_plays.toLocaleString()} plays were imported without a length (the history kept by Plex has none) and add no hours.`
           : ''),
   )
   const monthlyHoursNote = $derived(
     !monthly?.hours ? null
       : 'From the start of each play to the last time it was seen, so a pause counts.' +
         (monthly.imported
-          ? ` ${monthly.imported.toLocaleString()} of the ${monthly.total.toLocaleString()} plays were imported from the server's own history; those have no length and add no hours.`
+          ? ` ${monthly.imported.toLocaleString()} of the ${monthly.total.toLocaleString()} plays were imported without a length (the history kept by Plex has none) and add no hours.`
           : ''),
   )
 

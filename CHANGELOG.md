@@ -2,6 +2,19 @@
 
 Newest first. Each version is a tag on GitHub, with a Docker image and a release download.
 
+## 0.4.25 (unreleased)
+
+**Changed**
+- **Imported plays now count towards hours watched.** A play imported from Emby or Jellyfin comes with its length, and the hours charts on **Graphs** (over time and per month) left it out. They now count it, with the same limit of 12 hours for one play. The history Plex keeps has no lengths, so plays imported from Plex still add no hours; the note under the chart says how many those are. Plays you imported earlier are counted too, with nothing to run again.
+
+**Fixed**
+- The description for the Proxmox community scripts (`json/horus.json`) now names Jellyfin as well.
+
+**Behind the scenes**
+- Every test now gets its own data folder. One test started Horus without one, so running the tests on a machine that also holds a real `data/horus.db` opened that file.
+- The stand-in Telegram bot token in the tests no longer looks like a real one, which had set off GitHub's secret scanning. It was never a real token.
+- Updated packages: svelte 5.59.1, certifi 2026.11.20, pyyaml 6.0.4.
+
 ## 0.4.24 (2026-11-28)
 
 **New**

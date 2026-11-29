@@ -76,15 +76,16 @@ def test_hours_watched_per_day_and_hour_follow_the_plays(db):
         play(1, datetime(2026, 3, 10, 23, 30, tzinfo=UTC), 60)   # counted where it started
         play(2, datetime(2026, 3, 11, 20, 0, tzinfo=UTC), 30)
         play(2, datetime(2026, 3, 11, 21, 0, tzinfo=UTC), 24 * 60)  # left on: at most 12 hours
-        play(2, datetime(2026, 3, 11, 22, 0, tzinfo=UTC), 120, imported=1)  # no length
+        play(2, datetime(2026, 3, 11, 22, 0, tzinfo=UTC), 120, imported=1)  # imported with a length
+        play(2, datetime(2026, 3, 11, 22, 30, tzinfo=UTC), 0, imported=1)  # imported, no length
     data = compute_stats(conn, date(2026, 3, 10), date(2026, 3, 11), utc, hourly=True)
     plex, emby = data["plays_per_day"]["watched"]
     assert (plex["server"], plex["data"]) == ("Plex", [2.5, 0])
-    assert emby["data"] == [0, 12.5]
-    assert (data["total_plays"], data["total_hours"], data["imported_plays"]) == (5, 15.0, 1)
+    assert emby["data"] == [0, 14.5]
+    assert (data["total_plays"], data["total_hours"], data["imported_plays"]) == (6, 17.0, 1)
     by_hour = data["plays_per_hour"]["watched"]
     assert by_hour[0]["data"][14] == 1.5 and by_hour[0]["data"][23] == 1.0
-    assert by_hour[1]["data"][24 + 20] == 0.5 and sum(by_hour[1]["data"]) == 12.5
+    assert by_hour[1]["data"][24 + 20] == 0.5 and sum(by_hour[1]["data"]) == 14.5
     assert "plays_per_hour" not in compute_stats(conn, date(2026, 3, 10), date(2026, 3, 10), utc)
 
 

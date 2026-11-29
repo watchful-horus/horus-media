@@ -11,7 +11,7 @@ from horus_media import notifications
 from horus_media.db import connect
 from horus_media.main import create_app
 
-BOT = "123456789:AAExampleExampleExampleExampleExamp"
+BOT = "00000:invented-test-value-not-a-real-bot-token"  # the right shape for Horus, plainly not a real token
 APP = "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5"  # 30 characters
 USER = "u1v2w3x4y5z6a7b8c9d0e1f2g3h4i5"
 GOTIFY = "AbCdEf.123456-xyz"

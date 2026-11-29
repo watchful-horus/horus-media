@@ -227,11 +227,12 @@ LONGEST_PLAY_SECONDS = 12 * 3600
 
 def _length(play: sqlite3.Row) -> float | None:
     """Seconds a play lasted, from its start to the last time it was seen (so a pause counts).
-    None for a play imported from the server's own history: those have no length."""
-    if play["imported"]:
-        return None
+    An imported play has the length the server's own history gave it (Emby and Jellyfin); None
+    when that history has no length (Plex), which is stored as an end equal to the start."""
     length = (datetime.fromisoformat(play["last_seen_at"])
               - datetime.fromisoformat(play["started_at"])).total_seconds()
+    if play["imported"] and length <= 0:
+        return None
     return min(max(length, 0.0), LONGEST_PLAY_SECONDS)
 
 
@@ -243,8 +244,9 @@ def compute_monthly(
     included, per server. Independent of the date range chosen on the Graphs page.
 
     Hours run from the start of a play to the last time it was seen, so a pause counts. A play
-    imported from the server's own history has no length and adds no hours; `imported` says
-    how many of the plays those are, so the page can explain a low month."""
+    imported from the server's own history counts the length that history gave it; one without
+    a length (Plex) adds no hours, and `imported` says how many of the plays those are, so the
+    page can explain a low month."""
     today = today or datetime.now(tz).date()
     year, month = today.year, today.month - (months - 1)
     while month < 1:

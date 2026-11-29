@@ -174,15 +174,16 @@ def test_monthly_totals_cover_twelve_months_per_server(tmp_path):
         "INSERT INTO history VALUES"
         " (1, 'x', '2026-10-05T12:00:00+00:00', '2026-10-05T13:30:00+00:00', 0),"  # 1.5 hours
         " (1, 'x', '2026-10-06T12:00:00+00:00', '2026-10-08T12:00:00+00:00', 0),"  # capped at 12
-        " (2, 'y', '2025-11-10T12:00:00+00:00', '2025-11-10T12:00:00+00:00', 1),"  # imported
+        " (2, 'y', '2025-11-10T12:00:00+00:00', '2025-11-10T12:00:00+00:00', 1),"  # imported, no length
+        " (2, 'y', '2025-12-10T12:00:00+00:00', '2025-12-10T13:00:00+00:00', 1),"  # imported, 1 hour
         " (2, 'y', '2025-10-31T12:00:00+00:00', '2025-10-31T14:00:00+00:00', 0);"  # too old
     )
     out = compute_monthly(conn, None, today=date(2026, 10, 29))
     assert out["months"][0] == "2025-11-01" and out["months"][-1] == "2026-10-01"
     assert len(out["months"]) == 12
     assert out["series"][0] == {"server": "A", "data": [0] * 11 + [2]}
-    assert out["series"][1]["data"][0] == 1
-    assert out["total"] == 3
+    assert out["series"][1]["data"][:2] == [1, 1]
+    assert out["total"] == 4
     assert out["hours"][0] == {"server": "A", "data": [0.0] * 11 + [13.5]}
-    assert out["hours"][1]["data"] == [0.0] * 12  # an imported play has no length
+    assert out["hours"][1]["data"] == [0.0, 1.0] + [0.0] * 10  # imported without a length
     assert out["imported"] == 1
