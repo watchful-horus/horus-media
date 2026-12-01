@@ -94,6 +94,7 @@ export const api = {
   renameServer: (id, name) => request('PATCH', `/api/servers/${id}`, { name }),
   deleteServer: (id) => request('DELETE', `/api/servers/${id}`),
   importHistory: (id) => request('POST', `/api/servers/${id}/import-history`),
+  fillLibraries: (id) => request('POST', `/api/servers/${id}/fill-libraries`),
   testSaved: (id) => request('POST', `/api/servers/${id}/test`),
   testUnsaved: (s) => request('POST', '/api/servers/test', s),
 }

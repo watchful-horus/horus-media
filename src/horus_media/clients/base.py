@@ -51,6 +51,12 @@ class MediaServer(ABC):
         """Past plays the server itself remembers. Raises NotImplementedError when it can't."""
         raise NotImplementedError
 
+    def library_titles(self) -> list[tuple[str, str, str]]:
+        """Every film and show the server has, as (library, "movie" or "show", title). Used to
+        find the library of a play recorded without one. Raises NotImplementedError when it
+        can't."""
+        raise NotImplementedError
+
     def _get(self, path: str, params: dict | None = None) -> dict | list:
         started = time.monotonic()
         resp = self._http.get(path, params=params)

@@ -124,6 +124,30 @@
       }
     })
   }
+  // Plays recorded before Horus kept the library (and imported ones) have none: look each
+  // title up in the server's own film and show lists.
+  const fillLibraries = (s) => {
+    if (!confirm(`Look up the library of ${s.name}'s plays that have none? Horus reads the film and show titles from the server and changes nothing on it.`)) return
+    guard(async () => {
+      try {
+        const r = await api.fillLibraries(s.id)
+        const n = (count, one, many) => `${count.toLocaleString()} ${count === 1 ? one : many}`
+        const left = [
+          r.not_found ? `${r.not_found.toLocaleString()} not found on the server` : '',
+          r.several ? `${r.several.toLocaleString()} in more than one library` : '',
+          r.other ? `${r.other.toLocaleString()} neither a film nor an episode` : '',
+        ].filter(Boolean).join(', ')
+        imported[s.id] = {
+          ok: true,
+          text: r.checked === 0 ? 'Every play already has its library.'
+            : `Library filled in for ${n(r.filled, 'play', 'plays')} of ${r.checked.toLocaleString()} without one.` +
+              (left ? ` Left as they are: ${left}.` : ''),
+        }
+      } catch (e) {
+        imported[s.id] = { ok: false, text: e.message }
+      }
+    })
+  }
 
   let renaming = $state(null) // { id, name } while a server's name is being edited
   // After a tick, so the box already holds the current name when it is selected.
@@ -194,6 +218,7 @@
       <div class="actions">
         <button disabled={busy} onclick={() => testSaved(s.id)}>Test</button>
         <button disabled={busy} onclick={() => importHistory(s)} title={s.type !== 'plex' ? 'Needs the Playback Reporting plugin' : 'Reads the history Plex keeps'}>Import history</button>
+        <button disabled={busy} onclick={() => fillLibraries(s)} title="Finds the library of plays recorded without one, for Most active libraries on the Activity page">Fill in libraries</button>
         <button disabled={busy} onclick={() => (renaming = { id: s.id, name: s.name })}>Rename</button>
         <button disabled={busy} onclick={() => remove(s)}>Remove</button>
       </div>

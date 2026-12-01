@@ -37,6 +37,10 @@ def _transcode_health(ts: dict) -> dict:
             "transcode_throttled": bool(ts.get("throttled"))}
 
 
+# The kinds of library whose titles are listed, and Plex's number for what they hold.
+LIBRARY_KINDS = {"movie": 1, "show": 2}
+
+
 class PlexClient(MediaServer):
     def _headers(self, token: str) -> dict[str, str]:
         return {"X-Plex-Token": token, "Accept": "application/json"}
@@ -89,6 +93,28 @@ class PlexClient(MediaServer):
             start += len(items)
             if len(items) < HISTORY_PAGE or start >= mc.get("totalSize", start):
                 return records
+
+    def library_titles(self) -> list[tuple[str, str, str]]:
+        """The titles in every film and show library, a page at a time. Read-only."""
+        titles: list[tuple[str, str, str]] = []
+        for section in self._get("/library/sections")["MediaContainer"].get("Directory", []):
+            kind = section.get("type")
+            key = str(section.get("key") or "")
+            if kind not in LIBRARY_KINDS or not key.isdigit():
+                continue
+            start = 0
+            while True:
+                mc = self._get(f"/library/sections/{key}/all", {
+                    "type": LIBRARY_KINDS[kind], "X-Plex-Container-Start": start,
+                    "X-Plex-Container-Size": HISTORY_PAGE,
+                })["MediaContainer"]
+                items = mc.get("Metadata", [])
+                titles += [(section.get("title") or "", kind, item["title"])
+                           for item in items if item.get("title")]
+                start += len(items)
+                if len(items) < HISTORY_PAGE or start >= mc.get("totalSize", start):
+                    break
+        return titles
 
     def _container(self, path: str, key: str) -> list[dict]:
         try:

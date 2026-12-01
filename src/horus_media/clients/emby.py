@@ -18,6 +18,8 @@ TICKS_PER_MS = 10_000
 # item and not on every read. None means the server answered and named no library.
 _libraries: dict[tuple[str, str], str | None] = {}
 LIBRARIES_KEPT = 2000
+LIBRARY_PAGE = 500
+LIBRARY_KINDS = {"Movie": "movie", "Series": "show"}
 
 
 def forget_libraries() -> None:
@@ -197,6 +199,35 @@ class EmbyClient(MediaServer):
                     date_only=_date_only(row),
                 ))
         return records
+
+    def library_titles(self) -> list[tuple[str, str, str]]:
+        """The films and shows in every library, a page at a time. Read-only. Libraries are
+        listed as one person sees them, so an administrator is asked for (they see them all)."""
+        users = self._get("/Users")
+        admins = [u for u in users if (u.get("Policy") or {}).get("IsAdministrator")]
+        user_id = str((admins or users)[0]["Id"])
+        titles: list[tuple[str, str, str]] = []
+        for view in self._get(f"/Users/{user_id}/Views").get("Items", []):
+            # Film, show and mixed libraries only: a collections view lists box sets whatever
+            # is asked for, and channels, music and photos hold neither films nor shows.
+            if view.get("Type") != "CollectionFolder" or \
+                    view.get("CollectionType") not in ("movies", "tvshows", None):
+                continue
+            start = 0
+            while True:
+                page = self._get("/Items", {
+                    "UserId": user_id, "ParentId": view.get("Id"), "Recursive": "true",
+                    "IncludeItemTypes": "Movie,Series", "StartIndex": start,
+                    "Limit": LIBRARY_PAGE,
+                })
+                items = page.get("Items", [])
+                titles += [(view.get("Name") or "", LIBRARY_KINDS[item.get("Type")], item["Name"])
+                           for item in items
+                           if item.get("Type") in LIBRARY_KINDS and item.get("Name")]
+                start += len(items)
+                if len(items) < LIBRARY_PAGE or start >= page.get("TotalRecordCount", start):
+                    break
+        return titles
 
     def _health(self, ti: dict, item: dict) -> dict:
         return _transcode_health(ti, item)

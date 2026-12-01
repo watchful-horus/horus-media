@@ -2,6 +2,15 @@
 
 Newest first. Each version is a tag on GitHub, with a Docker image and a release download.
 
+## 0.4.28 (unreleased)
+
+**Added**
+- **Fill in libraries for older plays.** A **Fill in libraries** button next to Import history under **Settings > Servers** finds the library of plays that were recorded without one, so they count in "Most active libraries" on the Activity page. Horus reads the film and show titles of each library from the server (it changes nothing there) and gives a play the library its title is in. It covers imported plays too, works for Plex, Emby and Jellyfin, and is safe to run again.
+
+**Good to know**
+- A play stays without a library when its title is no longer on the server, when the same title is in more than one library, or when it is neither a film nor an episode. The message after the run counts each.
+- Details are in [Servers and integrations](docs/servers-and-integrations.md#libraries-of-older-plays).
+
 ## 0.4.27 (2026-12-01)
 
 **Added**

@@ -26,6 +26,13 @@ If the import says the plugin was not found, Emby answered "not found" (usually 
 
 **Import once, right after you add the server.** Importing only reads from the server and changes nothing on it. Running it again adds nothing new: each play has a stable key, so one already imported is skipped. Plays Horus recorded live are skipped too, matched by user, title and start time (within two minutes). Plex names a play the same way in both places, so those match. The Emby and Jellyfin plugins may name a play differently from how Horus saw it live, so on those servers the longer Horus has been recording before you import, the likelier a few plays count twice. A play for which Emby's plugin gives only a date (no time) is placed at 12:00 midday in your Horus time zone, so it lands on the right day. Imported plays have no bandwidth figure, and Plex does not say how a past play was streamed, so those show as "Unknown" in the direct play vs transcode charts.
 
+## Libraries of older plays
+Horus keeps the library with each play it records (Plex since 0.4.26, Emby and Jellyfin since 0.4.27). Plays from before that, and imported ones, have none, and **Most active libraries** on the Activity page counts them as "no library recorded".
+
+**Fill in libraries**, next to Import history under **Settings > Servers**, looks them up. Horus reads the titles of the films and shows in each of that server's libraries and gives a play the library its title is found in. It only reads from the server; the libraries are written to Horus's own data. Running it again is safe: a play that already has a library is never changed.
+
+A play stays without a library when its title is no longer on the server (deleted or renamed since), when the same title is in more than one library, or when it is neither a film nor an episode (music, for example). The message after the run says how many of each there were.
+
 ## Notifications and alerts
 **Settings > Notifications** can post a message to a Discord channel webhook, an ntfy topic, a Telegram chat, a Gotify server, Pushover, or any web address (JSON) when someone starts or finishes playing, a server becomes unreachable or comes back, or a stream has a [playback problem](#playback-problems). Channel addresses, tokens and keys are secrets: they are stored encrypted and never shown again. Tick the matching event on a channel to receive it.
 

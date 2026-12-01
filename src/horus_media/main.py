@@ -22,6 +22,7 @@ from .config import db_path
 from .crypto import TokenCipher
 from .db import connect, migrate, owner_only
 from .history_import import HistoryImportError, import_history
+from .library_fill import LibraryFillError, fill_libraries
 from .metrics import make_router as make_metrics_router
 from .models import (
     Activity,
@@ -344,6 +345,17 @@ def create_app(transport: httpx.BaseTransport | None = None) -> FastAPI:
         except HistoryImportError as e:
             raise HTTPException(422, str(e)) from None
         return result
+
+    @app.post("/api/servers/{server_id}/fill-libraries")
+    def fill_server_libraries(server_id: int, store: Store):
+        """Find the library of this server's plays that were recorded without one (safe to
+        repeat). Reads the server's film and show titles; writes only to Horus's own data."""
+        try:
+            return fill_libraries(store, server_id, transport)
+        except KeyError:
+            raise HTTPException(404, "Server not found") from None
+        except LibraryFillError as e:
+            raise HTTPException(422, str(e)) from None
 
     @app.get("/api/activity", response_model=Activity)
     def activity(request: Request, store: Store):
