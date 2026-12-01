@@ -2,7 +2,7 @@
 
 Newest first. Each version is a tag on GitHub, with a Docker image and a release download.
 
-## 0.4.27 (unreleased)
+## 0.4.27 (2026-12-01)
 
 **Added**
 - **Libraries for Emby and Jellyfin plays.** "Most active libraries" on the Activity page now counts Emby and Jellyfin plays as well. Those servers do not name the library with a stream, so Horus asks the server once for each item it sees playing (one read of the item's parents, remembered afterwards) and keeps the library with the play. It reads only; nothing changes on the server.
