@@ -35,7 +35,7 @@ These are used by the web UI and need a signed-in session (not an ordinary API k
 - `GET /api/activity` live sessions from all servers, merged, plus per-server status
 - `POST /api/activity/stop` end a stream (signed-in admin only)
 - `GET /api/stats?start=YYYY-MM-DD&end=YYYY-MM-DD` aggregated history for the graphs
-- `GET /api/stats/watch?start=YYYY-MM-DD&end=YYYY-MM-DD` the ranked lists on Graphs: most watched and most popular movies and shows, latest plays, libraries, most streams at once
+- `GET /api/stats/watch?start=YYYY-MM-DD&end=YYYY-MM-DD` the watch statistics on Activity: most watched and most popular movies and shows, latest plays, libraries, most streams at once
 - Tokens are never returned by the API.
 
 ## Control keys (for testing and automation)

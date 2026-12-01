@@ -1,12 +1,14 @@
 <script>
   import { onMount } from 'svelte'
   import { api } from './api.js'
+  import WatchStats from './WatchStats.svelte'
 
   let { onsetup, canSetup = true, isAdmin = false } = $props()
   let data = $state(null)
   let error = $state(null)
   let refreshing = $state(false)
   let updatedAt = $state(null)
+  let statsReload = $state(0) // raised by Refresh now, so the watch statistics load again
 
   // Seconds between automatic refreshes; 0 = manual only. Remembered per browser.
   const INTERVALS = [[0, 'Off'], [5, '5 seconds'], [15, '15 seconds'], [30, '30 seconds'],
@@ -167,7 +169,7 @@
 </script>
 
 <div class="toolbar">
-  <button onclick={refresh} disabled={refreshing}>{refreshing ? 'Refreshing...' : 'Refresh now'}</button>
+  <button onclick={() => { refresh(); statsReload += 1 }} disabled={refreshing}>{refreshing ? 'Refreshing...' : 'Refresh now'}</button>
   <label>
     Auto-refresh
     <select value={interval} onchange={(e) => changeInterval(e.currentTarget.value)}>
@@ -286,6 +288,7 @@
       {/if}
     </section>
   {/each}
+  <WatchStats reload={statsReload} />
 {/if}
 
 <style>

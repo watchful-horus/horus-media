@@ -62,7 +62,7 @@ class Session(BaseModel):
     # The server's own id for this stream, used to stop it. Never sent to the browser.
     native_id: str = Field("", exclude=True)
     # The library the item is in, when the server names it with the session (Plex does;
-    # Emby and Jellyfin do not). Kept with the play for the Graphs page.
+    # Emby and Jellyfin do not). Kept with the play for the watch statistics.
     library: str | None = Field(None, exclude=True)
 
 

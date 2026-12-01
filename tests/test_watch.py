@@ -1,4 +1,4 @@
-"""The ranked lists on the Graphs page (`stats.compute_watch`, `/api/stats/watch`)."""
+"""The watch statistics on the Activity page (`stats.compute_watch`, `/api/stats/watch`)."""
 
 from datetime import UTC, date, datetime, timedelta
 

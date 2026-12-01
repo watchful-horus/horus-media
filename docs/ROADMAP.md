@@ -21,7 +21,7 @@ Status as of 2026-11-28: version 0.4.25. The original v1 scope is complete and t
 **History and graphs**
 - Background poller records plays and bandwidth samples (`HORUS_POLL_SECONDS`, default 15); optional retention
 - Graphs: hours watched or plays over time (a switch, hours first; hour / day / week / month, up to 90 days for hours), direct play vs transcode over time, bandwidth over time (with combined Total), plays by user / platform / hour of day / weekday, media type
-- Watch statistics above the charts, for the chosen dates: most watched and most popular movies and shows, latest plays, plays per library (Plex names the library; Emby and Jellyfin do not), most streams at once
+- Watch statistics on Activity under the server cards, for the last 7, 30, 90 or 365 days: most watched and most popular movies and shows, latest plays, plays per library (Plex names the library; Emby and Jellyfin do not), most streams at once
 - Plays and hours watched per month for the last 12 months, stacked by server; the Graphs page loads on demand
 - Earlier/later arrows, presets and All time, "View as table" on every chart, validated colour palette, light and dark themes
 - Import of past history (Plex history, the Playback Reporting plugins of Emby and Jellyfin), safe to repeat

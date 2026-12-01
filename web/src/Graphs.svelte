@@ -30,20 +30,17 @@
   }
   let monthly = $state(null) // last 12 calendar months, not tied to the date range
   let problems = $state(null) // playback problems in the same date range
-  let watch = $state(null) // ranked lists (most watched, most popular...) in the same date range
 
   const PRESETS = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '1 year']]
 
   async function load() {
     try {
-      const [stats, found, lists] = await Promise.all([
+      const [stats, found] = await Promise.all([
         api.stats(start, end, granChoice === 'hour'),
         api.problems(start, end).catch(() => null), // the other graphs still show without it
-        api.watch(start, end).catch(() => null), // and without the ranked lists
       ])
       data = stats
       problems = found
-      watch = lists
       error = null
     } catch (e) {
       error = e.message
@@ -396,36 +393,6 @@
       ? `Bandwidth is only recorded while Horus is running. The first sample is from ${nice(data.bandwidth_since, 'day')}.`
       : data && !data.bandwidth_since && data.servers.length ? 'No bandwidth has been recorded yet.' : null,
   )
-  // ---- watch statistics: small ranked lists above the charts ----
-  const when = (ts) => new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-  const watchLists = $derived.by(() => {
-    if (!watch || !watch.total_plays) return []
-    const ranked = (rows) => rows.map((r) => ({ name: r.name, value: r.count.toLocaleString() }))
-    const peak = watch.concurrent
-    const together = [['streams', 'Streams'], ['transcode', 'Transcodes'],
-      ['direct_stream', 'Direct streams'], ['direct_play', 'Direct plays']]
-      .map(([key, name]) => ({
-        name, value: peak[key].count.toLocaleString(),
-        hint: peak[key].at ? `First reached ${when(peak[key].at)}` : undefined,
-      }))
-    const missing = watch.without_library
-    const libraryNote = !missing ? null
-      : `${missing.toLocaleString()} ${missing === 1 ? 'play has' : 'plays have'} no library recorded. ` +
-        'It is kept for Plex plays recorded from version 0.4.26 on; imported plays and Emby and Jellyfin plays have none.'
-    return [
-      { title: 'Most watched movies', unit: 'plays', rows: ranked(watch.movies.watched) },
-      { title: 'Most popular movies', unit: 'users', rows: ranked(watch.movies.popular) },
-      { title: 'Most watched TV shows', unit: 'plays', rows: ranked(watch.shows.watched) },
-      { title: 'Most popular TV shows', unit: 'users', rows: ranked(watch.shows.popular) },
-      { title: 'Recently watched', unit: '',
-        rows: watch.recent.map((r) => ({ name: r.title, sub: `${r.user}, ${when(r.started_at)}` })) },
-      { title: 'Most active libraries', unit: 'plays', rows: ranked(watch.libraries), note: libraryNote,
-        keep: missing > 0 },
-      { title: 'Most concurrent streams', unit: peak.streams.at ? when(peak.streams.at) : '',
-        rows: peak.streams.count ? together : [] },
-    ].filter((l) => l.rows.length || l.keep)
-  })
-
   const serverSlots = $derived(data ? data.servers.map((_, i) => i) : [])
   // With two or more servers every time chart also gets a neutral 'ink' slot for its Total line.
   const serverSlotsWithTotal = $derived(serverSlots.length > 1 ? [...serverSlots, 'ink'] : serverSlots)
@@ -461,29 +428,6 @@
     {#if data.total_plays === 0 && !data.earliest}Nothing recorded yet. Horus records plays while it is running, so this fills up as people watch. To bring in older plays, press Import history under Settings &gt; Servers.
     {:else if data.total_plays === 0}Nothing recorded in this range. Use the arrows to look further back.{/if}
   </p>
-  {#if watchLists.length}
-    <h2 class="section">Watch statistics</h2>
-    <div class="lists">
-      {#each watchLists as list (list.title)}
-        <section class="card">
-          <div class="head"><h2>{list.title}</h2><span class="muted unit">{list.unit}</span></div>
-          <ol class="rank">
-            {#each list.rows as row, i}
-              <li title={row.hint}>
-                <span class="pos">{i + 1}</span>
-                <span class="what">
-                  <span class="name" title={row.name}>{row.name}</span>
-                  {#if row.sub}<span class="name sub">{row.sub}</span>{/if}
-                </span>
-                {#if row.value !== undefined}<span class="num">{row.value}</span>{/if}
-              </li>
-            {/each}
-          </ol>
-          {#if list.note}<p class="muted note">{list.note}</p>{/if}
-        </section>
-      {/each}
-    </div>
-  {/if}
   <div class="grid">
     <section class="card wide">
       <div class="head">
@@ -588,20 +532,6 @@
   .head h2 { margin-right: auto; }
   h2 { margin: 0 0 6px; font-size: 15px; }
   .seg button { padding: 3px 10px; font-size: 13px; }
-  .section { margin: 4px 0 10px; font-size: 16px; }
-  .lists { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px;
-    margin-bottom: 16px; }
-  .lists .head { align-items: baseline; flex-wrap: nowrap; margin-bottom: 0; }
-  .unit { font-size: 12.5px; white-space: nowrap; }
-  .rank { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
-  .rank li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px;
-    align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--border); }
-  .rank li:last-child { border-bottom: 0; }
-  .pos { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-  .what { min-width: 0; }
-  .name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sub { color: var(--muted); font-size: 12.5px; }
-  .num { font-weight: 600; font-variant-numeric: tabular-nums; }
   .scroll { overflow-x: auto; }
   .problems { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .problems th { text-align: left; color: var(--muted); font-weight: 500; }

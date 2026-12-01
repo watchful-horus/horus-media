@@ -347,7 +347,7 @@ def compute_watch(
     conn: sqlite3.Connection, start: date, end: date, tz: tzinfo | None = None,
     only_user: str | None = None,
 ) -> dict:
-    """Ranked lists for the Graphs page: most watched (plays) and most popular (different
+    """Ranked lists for the Activity page: most watched (plays) and most popular (different
     people) films and shows, the latest plays, plays per library, and the most streams at once.
 
     `only_user` limits it to one person's plays; the popular lists are then left empty, since

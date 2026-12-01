@@ -5,7 +5,7 @@ Newest first. Each version is a tag on GitHub, with a Docker image and a release
 ## 0.4.26 (unreleased)
 
 **Added**
-- **Watch statistics on Graphs.** A row of ranked lists above the charts, for the dates chosen at the top of the page: most watched movies and TV shows (by plays), most popular movies and TV shows (by how many different people played them), the ten latest plays, plays per library, and the most streams playing at once, in total and split into transcodes, direct streams and direct plays, with when that was reached. A person who may only see their own activity gets their own lists, without the two "most popular" ones.
+- **Watch statistics on the Activity page.** A row of ranked lists under the server cards, for the last 7, 30, 90 or 365 days (a switch on the section, 30 to start with, remembered in the browser): most watched movies and TV shows (by plays), most popular movies and TV shows (by how many different people played them), the ten latest plays, plays per library, and the most streams playing at once, in total and split into transcodes, direct streams and direct plays, with when that was reached. A person who may only see their own activity gets their own lists, without the two "most popular" ones. The lists load when the page opens, when you press **Refresh now** and when you change the days, not with every automatic refresh.
 - Horus now keeps the library a play came from, when the server names it with the stream. Plex does. Emby and Jellyfin do not, and plays recorded before this version or brought in with Import history have none; the card says how many plays that is.
 
 **Good to know**
