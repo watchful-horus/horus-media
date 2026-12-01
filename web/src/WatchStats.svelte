@@ -59,7 +59,7 @@
     const missing = watch.without_library
     const libraryNote = !missing ? null
       : `${missing.toLocaleString()} ${missing === 1 ? 'play has' : 'plays have'} no library recorded. ` +
-        'It is kept for Plex plays recorded from version 0.4.26 on; imported plays and Emby and Jellyfin plays have none.'
+        'It is kept for plays recorded from version 0.4.26 on for Plex and 0.4.27 on for Emby and Jellyfin; older and imported plays have none.'
     return [
       { title: 'Most watched movies', unit: 'plays', rows: ranked(watch.movies.watched) },
       { title: 'Most popular movies', unit: 'users', rows: ranked(watch.movies.popular) },

@@ -170,3 +170,89 @@ def test_endpoint(client):
     assert body["movies"] == {"watched": [], "popular": []}
     assert set(body["concurrent"]) == {"streams", "direct_play", "direct_stream", "transcode"}
     assert client.get("/api/stats/watch?start=2026-02-01&end=2026-01-01").status_code == 422
+
+
+# ---- Emby and Jellyfin: the library is looked up from the item's parents ----
+
+PARENTS = [
+    {"Type": "Season", "Name": "Season 1"}, {"Type": "Series", "Name": "Some Show"},
+    {"Type": "CollectionFolder", "CollectionType": "tvshows", "Name": "TV Shows"},
+    {"Type": "UserRootFolder", "Name": "Media Folders"},
+]
+
+
+def emby_playing(item_id="i1", user_id="u1"):
+    return {"Id": "s1", "UserName": "carol", "UserId": user_id, "DeviceName": "TV",
+            "Client": "Emby Web", "PlayState": {"PlayMethod": "DirectPlay"},
+            "NowPlayingItem": {"Id": item_id, "Name": "Pilot", "SeriesName": "Some Show",
+                               "Type": "Episode"}}
+
+
+@pytest.fixture
+def lookups():
+    """A stand-in Emby or Jellyfin that counts the reads of an item's parents."""
+    from horus_media.clients import emby
+    emby.forget_libraries()
+    state = {"sessions": [emby_playing()], "parents": httpx.Response(200, json=PARENTS),
+             "asked": []}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/Sessions":
+            return httpx.Response(200, json=state["sessions"])
+        state["asked"].append((request.method, request.url.path, dict(request.url.params)))
+        answer = state["parents"]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    state["transport"] = httpx.MockTransport(handler)
+    yield state
+    emby.forget_libraries()
+
+
+@pytest.mark.parametrize("kind", ["emby", "jellyfin"])
+def test_library_is_read_once_per_item(lookups, kind):
+    from horus_media.clients import make_client
+    client = make_client(kind, "Box", "http://box", TOKEN, transport=lookups["transport"])
+    assert client.get_sessions()[0].library == "TV Shows"
+    assert client.get_sessions()[0].library == "TV Shows"
+    assert lookups["asked"] == [("GET", "/Items/i1/Ancestors", {"UserId": "u1"})]
+    lookups["sessions"] = [emby_playing(item_id="i2")]
+    client.get_sessions()
+    assert len(lookups["asked"]) == 2
+
+
+def test_no_library_when_the_server_names_none_or_refuses(lookups):
+    from horus_media.clients import make_client
+    client = make_client("emby", "Box", "http://box", TOKEN, transport=lookups["transport"])
+    lookups["parents"] = httpx.Response(200, json=[{"Type": "Folder", "Name": "TV"}])
+    assert client.get_sessions()[0].library is None
+    lookups["sessions"] = [emby_playing(item_id="i2")]
+    lookups["parents"] = httpx.Response(404)
+    assert client.get_sessions()[0].library is None
+    assert client.get_sessions()[0].library is None
+    assert len(lookups["asked"]) == 2  # a refusal is remembered too
+
+
+def test_no_lookup_without_a_viewer_or_with_an_odd_item_id(lookups):
+    from horus_media.clients import make_client
+    client = make_client("emby", "Box", "http://box", TOKEN, transport=lookups["transport"])
+    lookups["sessions"] = [emby_playing(user_id=""), emby_playing(item_id="../Users")]
+    assert [s.library for s in client.get_sessions()] == [None, None]
+    assert lookups["asked"] == []
+
+
+def test_a_lookup_that_fails_is_tried_again_and_fills_the_play_in_later(lookups, tmp_path):
+    conn = connect(tmp_path / "h.db")
+    migrate(conn)
+    store = ServerStore(conn, TokenCipher(tmp_path / "h.key"))
+    store.add("emby", "Emby", "http://emby", TOKEN)
+    lookups["parents"] = httpx.ConnectError("down")
+    poll_once(conn, store.cipher, lookups["transport"], now=T0)
+    assert conn.execute("SELECT library FROM history").fetchone()[0] == ""
+    lookups["parents"] = httpx.Response(200, json=PARENTS)
+    poll_once(conn, store.cipher, lookups["transport"], now=T0 + timedelta(seconds=30))
+    assert conn.execute("SELECT library, COUNT(*) FROM history").fetchone()[:] == ("TV Shows", 1)
+    lookups["parents"] = httpx.Response(200, json=[])  # a later empty answer does not wipe it
+    poll_once(conn, store.cipher, lookups["transport"], now=T0 + timedelta(seconds=60))
+    assert conn.execute("SELECT library FROM history").fetchone()[0] == "TV Shows"

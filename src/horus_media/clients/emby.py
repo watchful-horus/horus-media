@@ -12,7 +12,16 @@ from .display import channels, episode_label, rate, resolution, with_label, word
 log = logging.getLogger(__name__)
 POSTER_PATH = re.compile(r"^/Items/[0-9A-Za-z]+/Images/Primary$")
 SESSION_ID = re.compile(r"^[0-9A-Za-z_-]+$")
+ITEM_ID = re.compile(r"^[0-9A-Za-z-]+$")
 TICKS_PER_MS = 10_000
+# The library each item is in, by server address and item id, so a server is asked once per
+# item and not on every read. None means the server answered and named no library.
+_libraries: dict[tuple[str, str], str | None] = {}
+LIBRARIES_KEPT = 2000
+
+
+def forget_libraries() -> None:
+    _libraries.clear()
 HISTORY_DAYS = 3650
 
 
@@ -192,6 +201,29 @@ class EmbyClient(MediaServer):
     def _health(self, ti: dict, item: dict) -> dict:
         return _transcode_health(ti, item)
 
+    def _library(self, item_id: str, user_id: str) -> str | None:
+        """The name of the library an item is in. A session does not say, so the item's parents
+        are read (one GET, once per item). The viewer's id is needed: with it the answer holds
+        the library as that person sees it ("TV Shows"), without it only the folders on disk."""
+        if not user_id or not ITEM_ID.fullmatch(item_id):
+            return None
+        key = (str(self._http.base_url), item_id)
+        if key in _libraries:
+            return _libraries[key]
+        try:
+            parents = self._get(f"/Items/{item_id}/Ancestors", {"UserId": user_id})
+        except httpx.HTTPStatusError:
+            parents = []  # the server said no: remembered, so it is not asked on every read
+        except (httpx.HTTPError, ValueError):
+            return None  # could not ask: try again on the next read
+        name = next((p.get("Name") for p in parents if isinstance(p, dict)
+                     and p.get("Type") == "CollectionFolder" and p.get("Name")), None) \
+            if isinstance(parents, list) else None
+        if len(_libraries) >= LIBRARIES_KEPT:
+            _libraries.clear()
+        _libraries[key] = name
+        return name
+
     def get_image(self, path: str) -> tuple[bytes, str]:
         if not POSTER_PATH.fullmatch(path):
             raise ValueError("unsupported image path")
@@ -214,6 +246,7 @@ class EmbyClient(MediaServer):
         return Session(
             session_key=f"{s.get('Id', '')}:{item.get('Id', '')}",
             native_id=str(s.get("Id") or ""),
+            library=self._library(str(item.get("Id") or ""), str(s.get("UserId") or "")),
             server=self.name,
             user=s.get("UserName", "Unknown"),
             title=title,

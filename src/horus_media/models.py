@@ -61,8 +61,8 @@ class Session(BaseModel):
     problems: list[str] = []
     # The server's own id for this stream, used to stop it. Never sent to the browser.
     native_id: str = Field("", exclude=True)
-    # The library the item is in, when the server names it with the session (Plex does;
-    # Emby and Jellyfin do not). Kept with the play for the watch statistics.
+    # The library the item is in. Plex names it with the session; for Emby and Jellyfin the
+    # client looks it up. Kept with the play for the watch statistics.
     library: str | None = Field(None, exclude=True)
 
 

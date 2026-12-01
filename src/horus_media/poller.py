@@ -121,8 +121,9 @@ def _record(conn: sqlite3.Connection, result: ServerActivity, ts: str, emit=None
             peak = max(row["bandwidth_kbps"] or 0, s.bandwidth_kbps or 0) or None
             conn.execute(
                 "UPDATE history SET last_seen_at = ?, play_method = ?, bandwidth_kbps = ?, "
-                "progress_percent = ? WHERE id = ?",
-                (ts, s.play_method, peak, s.progress_percent, row["id"]),
+                "progress_percent = ?, library = CASE WHEN library = '' THEN ? ELSE library END "
+                "WHERE id = ?",  # the library can arrive late: its lookup may fail the first time
+                (ts, s.play_method, peak, s.progress_percent, s.library or "", row["id"]),
             )
     for key, row in by_key.items():
         if key not in seen:
