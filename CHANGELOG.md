@@ -2,7 +2,7 @@
 
 Newest first. Each version is a tag on GitHub, with a Docker image and a release download.
 
-## 0.4.28 (unreleased)
+## 0.4.28 (2026-12-01)
 
 **Added**
 - **Fill in libraries for older plays.** A **Fill in libraries** button next to Import history under **Settings > Servers** finds the library of plays that were recorded without one, so they count in "Most active libraries" on the Activity page. Horus reads the film and show titles of each library from the server (it changes nothing there) and gives a play the library its title is in. It covers imported plays too, works for Plex, Emby and Jellyfin, and is safe to run again.
