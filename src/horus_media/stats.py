@@ -287,3 +287,124 @@ def compute_monthly(
         "total": len(rows),
         "imported": imported,
     }
+
+
+TOP = 10  # rows in each ranked list
+SECOND = timedelta(seconds=1)
+
+
+def _show(title: str) -> str:
+    """The show an episode belongs to. The clients store an episode as "Show - Episode"."""
+    return title.split(" - ", 1)[0] or title
+
+
+def _top(counts: Counter, viewers: dict[str, set], popular: bool) -> list[dict]:
+    """The ten busiest names. `popular` ranks by how many different people played it (and puts
+    that number in `count`), with plays settling a tie; otherwise by plays."""
+    def people(name: str) -> int:
+        return len(viewers[name])
+    if popular:
+        order = sorted(counts, key=lambda n: (-people(n), -counts[n], n.casefold()))
+    else:
+        order = sorted(counts, key=lambda n: (-counts[n], -people(n), n.casefold()))
+    return [{"name": n, "count": people(n) if popular else counts[n]} for n in order[:TOP]]
+
+
+def _concurrent(rows: list[sqlite3.Row], lo: str, tz: tzinfo | None) -> dict:
+    """The most streams playing at the same moment, in total and for each play method, with
+    when that was first reached. A play runs from its start to the last time it was seen.
+    Plays seen by the same poll share a timestamp and count as together; an imported play
+    stops a second early, so two episodes played back to back are not counted as two at once.
+    A play is counted under the method it ended on."""
+    floor = datetime.fromisoformat(lo)
+    events: list[tuple[datetime, int, str, int]] = []
+    for r in rows:
+        length = _length(r)
+        if length is None:  # imported without a length: nothing to place on the clock
+            continue
+        begin = datetime.fromisoformat(r["started_at"])
+        finish = begin + timedelta(seconds=length)
+        if r["imported"]:
+            finish = max(begin, finish - SECOND)
+        if finish < floor:
+            continue
+        begin = max(begin, floor)
+        events.append((begin, 0, r["play_method"], 1))
+        events.append((finish, 1, r["play_method"], -1))
+    now: Counter = Counter()
+    best = {key: {"count": 0, "at": None} for key in ("streams", *METHODS)}
+    for at, _, method, change in sorted(events):
+        for key in ("streams", method):
+            if key not in best:
+                continue
+            now[key] += change
+            if now[key] > best[key]["count"]:
+                best[key] = {"count": now[key], "at": at.astimezone(tz).isoformat()}
+    return best
+
+
+def compute_watch(
+    conn: sqlite3.Connection, start: date, end: date, tz: tzinfo | None = None,
+    only_user: str | None = None,
+) -> dict:
+    """Ranked lists for the Graphs page: most watched (plays) and most popular (different
+    people) films and shows, the latest plays, plays per library, and the most streams at once.
+
+    `only_user` limits it to one person's plays; the popular lists are then left empty, since
+    they would only ever say one."""
+    lo, hi = _bounds(start, end, tz)
+    who = "AND user = ? COLLATE NOCASE " if only_user is not None else ""
+    extra = () if only_user is None else (only_user,)
+    plays = conn.execute(
+        "SELECT h.user, h.title, h.media_type, h.library, h.started_at, s.name AS server "
+        "FROM history h JOIN servers s ON s.id = h.server_id "
+        "WHERE h.started_at >= ? AND h.started_at < ? " + who.replace("user", "h.user")
+        + "ORDER BY h.started_at DESC, h.id DESC",
+        (lo, hi, *extra),
+    ).fetchall()
+    counts = {"movie": Counter(), "episode": Counter()}
+    viewers: dict[str, dict[str, set]] = {"movie": {}, "episode": {}}
+    libraries: Counter = Counter()
+    without_library = 0
+    for p in plays:
+        kind = (p["media_type"] or "").lower()
+        if kind in counts:
+            name = p["title"] if kind == "movie" else _show(p["title"])
+            counts[kind][name] += 1
+            viewers[kind].setdefault(name, set()).add((p["user"] or UNKNOWN).casefold())
+        if p["library"]:
+            libraries[p["library"]] += 1
+        else:
+            without_library += 1
+
+    def lists(kind: str) -> dict:
+        return {
+            "watched": _top(counts[kind], viewers[kind], popular=False),
+            "popular": [] if only_user is not None
+            else _top(counts[kind], viewers[kind], popular=True),
+        }
+
+    # Everything that was playing at some point in the range, including a play that began
+    # before it (none lasts longer than LONGEST_PLAY_SECONDS).
+    early = (datetime.fromisoformat(lo) - timedelta(seconds=LONGEST_PLAY_SECONDS)).isoformat()
+    running = conn.execute(
+        "SELECT play_method, started_at, last_seen_at, imported FROM history "
+        "WHERE started_at >= ? AND started_at < ? " + who,
+        (early, hi, *extra),
+    ).fetchall()
+    return {
+        "range": {"start": start.isoformat(), "end": end.isoformat()},
+        "total_plays": len(plays),
+        "movies": lists("movie"),
+        "shows": lists("episode"),
+        "recent": [
+            {"title": p["title"], "user": p["user"] or UNKNOWN, "server": p["server"],
+             "started_at": _local(p["started_at"], tz).isoformat()}
+            for p in plays[:TOP]
+        ],
+        "libraries": _ranked(libraries)[:TOP],
+        # Plays whose library is not known: recorded before 0.4.26, imported, or from a server
+        # that does not name the library with the session.
+        "without_library": without_library,
+        "concurrent": _concurrent(running, lo, tz),
+    }

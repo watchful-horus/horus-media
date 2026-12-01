@@ -113,9 +113,9 @@ def _record(conn: sqlite3.Connection, result: ServerActivity, ts: str, emit=None
             conn.execute(
                 "INSERT INTO history (server_id, session_key, user, title, media_type, device, "
                 "platform, play_method, bandwidth_kbps, progress_percent, started_at, "
-                "last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "last_seen_at, library) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (result.id, s.session_key, s.user, s.title, s.media_type, s.device, s.platform,
-                 s.play_method, s.bandwidth_kbps, s.progress_percent, ts, ts),
+                 s.play_method, s.bandwidth_kbps, s.progress_percent, ts, ts, s.library or ""),
             )
         else:
             peak = max(row["bandwidth_kbps"] or 0, s.bandwidth_kbps or 0) or None

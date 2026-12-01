@@ -42,7 +42,7 @@ from .routes_auth import make_router as make_auth_router
 from .routes_integrations import make_router as make_integrations_router
 from .routes_settings import make_router
 from .routes_v1 import make_router as make_v1_router
-from .stats import HOURLY_MAX_DAYS, compute_monthly, compute_stats
+from .stats import HOURLY_MAX_DAYS, compute_monthly, compute_stats, compute_watch
 from .store import ServerStore
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -470,6 +470,19 @@ def create_app(transport: httpx.BaseTransport | None = None) -> FastAPI:
         only = auth.only_media_user(store.conn, getattr(request.state, "user", None))
         return problems.compute(store.conn, start, end, app_settings.load(store.conn).zone(),
                                 only_user=only)
+
+    @app.get("/api/stats/watch")
+    def stats_watch(request: Request, store: Store, start: date | None = None,
+                    end: date | None = None):
+        """Ranked lists for a date range: most watched and most popular films and shows,
+        the latest plays, libraries, and the most streams at once."""
+        end = end or date.today()
+        start = start or end - timedelta(days=29)
+        if start > end or (end - start).days > 730:
+            raise HTTPException(422, "Invalid date range")
+        only = auth.only_media_user(store.conn, getattr(request.state, "user", None))
+        return compute_watch(store.conn, start, end, app_settings.load(store.conn).zone(),
+                             only_user=only)
 
     @app.get("/api/stats/monthly")
     def stats_monthly(request: Request, store: Store):

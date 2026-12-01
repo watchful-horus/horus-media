@@ -189,4 +189,9 @@ MIGRATIONS: list[str] = [
     DROP TABLE servers;
     ALTER TABLE servers_new RENAME TO servers;
     """,
+    # The library a play came from, for "Most active libraries" on Graphs. Empty for plays
+    # recorded before this, imported plays, and servers that do not name the library.
+    """
+    ALTER TABLE history ADD COLUMN library TEXT NOT NULL DEFAULT '';
+    """,
 ]

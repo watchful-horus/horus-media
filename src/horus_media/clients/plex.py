@@ -121,6 +121,7 @@ class PlexClient(MediaServer):
         return Session(
             session_key=str(item.get("sessionKey") or item.get("Session", {}).get("id") or ""),
             native_id=str(item.get("Session", {}).get("id") or ""),
+            library=item.get("librarySectionTitle") or None,
             server=self.name,
             user=item.get("User", {}).get("title", "Unknown"),
             title=title,

@@ -2,6 +2,17 @@
 
 Newest first. Each version is a tag on GitHub, with a Docker image and a release download.
 
+## 0.4.26 (unreleased)
+
+**Added**
+- **Watch statistics on Graphs.** A row of ranked lists above the charts, for the dates chosen at the top of the page: most watched movies and TV shows (by plays), most popular movies and TV shows (by how many different people played them), the ten latest plays, plays per library, and the most streams playing at once, in total and split into transcodes, direct streams and direct plays, with when that was reached. A person who may only see their own activity gets their own lists, without the two "most popular" ones.
+- Horus now keeps the library a play came from, when the server names it with the stream. Plex does. Emby and Jellyfin do not, and plays recorded before this version or brought in with Import history have none; the card says how many plays that is.
+
+**Good to know**
+- Episodes are stored as "Show - Episode", and the show lists take everything before the first " - " as the show. A show with " - " in its own name is listed under the first part.
+- The most streams at once is worked out from recorded history: a play runs from its start to the last time Horus saw it, and counts under the play method it ended on. Plays imported from Plex have no length and are left out of it.
+- This version changes the database (the new library column). A database opened by 0.4.26 cannot go back to an older version; take a backup first if you may want to.
+
 ## 0.4.25 (2026-11-29)
 
 **Changed**
