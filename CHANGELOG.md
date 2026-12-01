@@ -2,7 +2,7 @@
 
 Newest first. Each version is a tag on GitHub, with a Docker image and a release download.
 
-## 0.4.26 (unreleased)
+## 0.4.26 (2026-12-01)
 
 **Added**
 - **Watch statistics on the Activity page.** A row of ranked lists under the server cards, for the last 7, 30, 90 or 365 days (a switch on the section, 30 to start with, remembered in the browser): most watched movies and TV shows (by plays), most popular movies and TV shows (by how many different people played them), the ten latest plays, plays per library, and the most streams playing at once, in total and split into transcodes, direct streams and direct plays, with when that was reached. A person who may only see their own activity gets their own lists, without the two "most popular" ones. The lists load when the page opens, when you press **Refresh now** and when you change the days, not with every automatic refresh.
