@@ -1,4 +1,12 @@
-# Shell scripts and Docker files run on Linux: keep LF line endings even when checked out on Windows.
-*.sh text eol=lf
-Dockerfile text eol=lf
-.dockerignore text eol=lf
+# Every text file is stored and checked out with LF line endings, on Windows too, whatever
+# core.autocrlf says there. Shell scripts and Docker files must have LF to run on Linux; the
+# rest follows so a checkout never differs from the repository by line endings alone.
+* text=auto eol=lf
+
+# Pictures are never converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
