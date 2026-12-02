@@ -1,5 +1,5 @@
 <script>
-  // Ranked lists under the server cards on Activity: most watched and most popular movies and
+  // Ranked lists under the server cards on Activity: plays per user, most watched and most popular movies and
   // shows, the latest plays, libraries, and the most streams at once, for the last N days.
   import { api } from './api.js'
 
@@ -61,6 +61,7 @@
       : `${missing.toLocaleString()} ${missing === 1 ? 'play has' : 'plays have'} no library recorded. ` +
         'Older and imported plays were recorded without one; an admin can look them up with Fill in libraries under Settings > Servers.'
     return [
+      { title: 'Most active users', unit: 'plays', rows: ranked(watch.users) },
       { title: 'Most watched movies', unit: 'plays', rows: ranked(watch.movies.watched) },
       { title: 'Most popular movies', unit: 'users', rows: ranked(watch.movies.popular) },
       { title: 'Most watched TV shows', unit: 'plays', rows: ranked(watch.shows.watched) },

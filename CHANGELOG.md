@@ -2,6 +2,11 @@
 
 Newest first. Each version is a tag on GitHub, with a Docker image and a release download.
 
+## 0.4.29 (unreleased)
+
+**Added**
+- **Most active users.** The watch statistics on the Activity page start with a new card: the ten users with the most plays in the chosen period. Every kind of play counts, and a name written with different capitals is one user. A person who may only see their own activity sees only their own row.
+
 ## 0.4.28 (2026-12-01)
 
 **Added**

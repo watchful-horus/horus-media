@@ -20,7 +20,7 @@ More ways to install are in [Quick start](#quick-start) and [docs/install.md](do
 
 ## Features
 - Live activity from Plex, Emby and Jellyfin in one view, with posters and full stream details
-- Watch statistics under it: most watched and most popular movies and shows, latest plays, libraries, most streams at once
+- Watch statistics under it: most active users, most watched and most popular movies and shows, latest plays, libraries, most streams at once
 - Play history recorded locally (SQLite) from the moment you add a server, with optional import of past history
 - Playback problems: buffering, stalled playback and slow transcodes are marked on the live view, graphed and listed ([what is detected](docs/servers-and-integrations.md#playback-problems))
 - Graphs: hours watched or plays over time by hour, day, week or month; direct play vs transcode; bandwidth; plays by user, platform, hour and weekday; media types

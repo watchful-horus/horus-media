@@ -57,6 +57,24 @@ def test_most_watched_counts_plays_and_most_popular_counts_people(conn):
     assert data["total_plays"] == 6
 
 
+def test_users_are_ranked_by_plays_whatever_the_capitals(conn):
+    play(conn, "alice", "Film A")
+    play(conn, "Bob", "Film B", start=100)
+    play(conn, "bob", "Film C", start=200)
+    play(conn, "", "Some Show - Pilot", kind="episode", start=300)  # nobody named
+    play(conn, "carol", "A Song", kind="track", start=400)  # every kind of play counts
+    users = watch(conn)["users"]
+    assert users[0] == {"name": "bob", "count": 2}  # the newest spelling
+    assert sorted(u["name"] for u in users[1:]) == ["Unknown", "alice", "carol"]
+    assert all(u["count"] == 1 for u in users[1:])
+
+
+def test_users_stop_at_ten(conn):
+    for n in range(12):
+        play(conn, f"user{n}", "Film A", start=n * 10)
+    assert len(watch(conn)["users"]) == 10
+
+
 def test_episodes_are_counted_under_their_show(conn):
     play(conn, "alice", "Some Show - Pilot", kind="episode")
     play(conn, "alice", "Some Show - The Second One", kind="episode", start=100)
@@ -134,7 +152,7 @@ def test_a_play_from_the_day_before_still_counts_while_it_runs(conn):
 
 def test_nothing_played(conn):
     data = watch(conn)
-    assert data["recent"] == [] and data["libraries"] == []
+    assert data["recent"] == [] and data["libraries"] == [] and data["users"] == []
     assert data["concurrent"]["streams"] == {"count": 0, "at": None}
 
 
@@ -144,6 +162,7 @@ def test_one_person_sees_only_their_own_and_no_popular_lists(conn):
     data = watch(conn, only_user="ALICE")
     assert data["movies"] == {"watched": [{"name": "Film A", "count": 1}], "popular": []}
     assert [r["user"] for r in data["recent"]] == ["alice"]
+    assert data["users"] == [{"name": "alice", "count": 1}]
     assert data["libraries"] == [{"name": "Movies", "count": 1}]
     assert data["concurrent"]["streams"]["count"] == 1
 
